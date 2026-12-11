@@ -1,0 +1,6 @@
+*
+!licenses
+!requirements.lock
+!runtime-deps.*
+!scripts/check-libraries.py
+!scripts/metadata.py

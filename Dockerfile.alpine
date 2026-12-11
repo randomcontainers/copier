@@ -1,0 +1,80 @@
+# syntax=docker/dockerfile:1.27.0@sha256:bde3983e9c939224420ddaf6b784cc30e09b035a4dea01f581230c50809f372e
+# check=error=true
+
+ARG BASE_IMAGE=alpine:3.24
+
+FROM ${BASE_IMAGE} AS build
+RUN apk add --no-cache python3
+
+ARG VERSION
+# The sources of the libgcc_s in the musllinux wheels of pydantic-core: the
+# extra artifacts in package.yml, attached to each release. The build stops
+# when a wheel carries another library (scripts/check-libraries.py).
+ARG GCC_VERSION
+ARG GCC_URL
+ARG GCC_SHA256
+ARG MUSL_CROSS_MAKE_URL
+ARG MUSL_CROSS_MAKE_SHA256
+ARG RUST_MUSL_CROSS_URL
+ARG RUST_MUSL_CROSS_SHA256
+# Two texts from licenses/ go next to the license files of the wheels: the
+# GPL, version 3, for jinja2-ansible-filters, whose license file has only
+# the GPL notice; and the Unicode License v3 for wcwidth, whose width tables
+# are generated from the Unicode Character Database.
+RUN --mount=type=bind,target=/src \
+    set -eu; \
+    : "${VERSION:?}" "${GCC_VERSION:?}" "${GCC_URL:?}" "${GCC_SHA256:?}" \
+      "${MUSL_CROSS_MAKE_URL:?}" "${MUSL_CROSS_MAKE_SHA256:?}" \
+      "${RUST_MUSL_CROSS_URL:?}" "${RUST_MUSL_CROSS_SHA256:?}"; \
+    if ! awk -v want="copier==${VERSION}" '$1 == want { found = 1 } END { exit !found }' /src/requirements.lock; then \
+        echo "requirements.lock does not pin copier==${VERSION}" >&2; exit 1; \
+    fi; \
+    venv=/usr/local/lib/copier; \
+    meta=/usr/local/share/randomcontainers/copier; \
+    python3 -m venv "$venv"; \
+    "$venv/bin/pip" install --no-cache-dir --disable-pip-version-check --no-input \
+        --require-hashes --no-deps --only-binary=:all: \
+        --report /tmp/pip-report.json -r /src/requirements.lock; \
+    installed="$("$venv/bin/copier" --version)"; \
+    if [ "$installed" != "copier ${VERSION}" ]; then \
+        echo "requirements.lock installs $installed, expected copier ${VERSION}" >&2; exit 1; \
+    fi; \
+    ln -s "$venv/bin/copier" /usr/local/bin/copier; \
+    mkdir -p "$meta"; \
+    printf '%s\n' "$VERSION" > "$meta/version"; \
+    cp /src/runtime-deps.alpine "$meta/runtime-deps"; \
+    "$venv/bin/python" /src/scripts/metadata.py /tmp/pip-report.json "$meta" /src/licenses; \
+    rm /tmp/pip-report.json; \
+    "$venv/bin/python" /src/scripts/check-libraries.py "${GCC_VERSION}"; \
+    printf '%s\n' \
+      "${GCC_URL}#sha256=${GCC_SHA256}" \
+      "${MUSL_CROSS_MAKE_URL}#sha256=${MUSL_CROSS_MAKE_SHA256}" \
+      "${RUST_MUSL_CROSS_URL}#sha256=${RUST_MUSL_CROSS_SHA256}" \
+      "https://github.com/randomcontainers/copier/releases/tag/v${VERSION}" \
+      >> "$meta/source"; \
+    filters="$meta/licenses/jinja2-ansible-filters"; \
+    if ! grep -q 'either version 3 of the License, or' "$filters/LICENSE"; then \
+        echo "$filters/LICENSE no longer grants the GPL, version 3 or later" >&2; exit 1; \
+    fi; \
+    install -m 644 /src/licenses/GPL-3 "$filters/GPL-3"; \
+    install -m 644 /src/licenses/Unicode-3.0 "$meta/licenses/wcwidth/Unicode-3.0"; \
+    mkdir -p /usr/local/etc; \
+    printf '[safe]\n\tdirectory = /work\n\tdirectory = /work/*\n' > /usr/local/etc/gitconfig
+
+FROM ${BASE_IMAGE} AS slim
+RUN --mount=type=bind,source=runtime-deps.alpine,target=/tmp/runtime-deps \
+    set -eu; \
+    xargs apk add --no-cache ca-certificates tini tzdata < /tmp/runtime-deps; \
+    addgroup -g 1000 app; \
+    adduser -D -u 1000 -G app app; \
+    install -d -m 1777 /work /cache
+COPY --link --from=build /usr/local/ /usr/local/
+# git reads /usr/local/etc/gitconfig, which marks /work and the directories
+# under it as safe, so that copier can use templates and update projects in
+# mounted repositories owned by another UID. It is not /etc/gitconfig because
+# images that include copier copy only its /usr/local.
+ENV LANG=C.UTF-8 XDG_CACHE_HOME=/cache PYTHONUNBUFFERED=1 GIT_CONFIG_SYSTEM=/usr/local/etc/gitconfig
+WORKDIR /work
+USER 1000:1000
+ENTRYPOINT ["tini", "--", "copier"]
+CMD ["--help"]
