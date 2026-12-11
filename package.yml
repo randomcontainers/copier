@@ -1,0 +1,247 @@
+name: copier
+title: Copier
+summary: Generates projects from templates in Git repositories or local directories, and updates them when the template changes.
+homepage: https://github.com/copier-org/copier
+# Copier, the Python packages installed with it, pip and the packages it
+# vendors. jinja2-ansible-filters is under GPL-3.0-or-later, except one file
+# under BSD-2-Clause. wcwidth's license also has Markus Kuhn's notice for the
+# wcwidth.c it derives from (HPND-Markus-Kuhn), and its width tables are
+# generated from the Unicode Character Database (Unicode-3.0). libyaml is
+# linked statically into PyYAML, and the Rust crates and standard library
+# linked into pydantic-core add Unicode-3.0 and Zlib (Apache-2.0 WITH
+# LLVM-exception is for compiler-builtins). On Alpine, the musllinux wheel of
+# pydantic-core includes libgcc_s (GPL-3.0-or-later WITH GCC-exception-3.1),
+# whose sources are the extra artifacts below. See licenses/.
+license: MIT AND BSD-2-Clause AND BSD-3-Clause AND Apache-2.0 AND MPL-2.0 AND ISC AND PSF-2.0 AND GPL-3.0-or-later AND HPND-Markus-Kuhn AND Unicode-3.0 AND Zlib AND Apache-2.0 WITH LLVM-exception AND GPL-3.0-or-later WITH GCC-exception-3.1
+source-release: true
+upstream:
+  source: pypi
+  project: copier
+  tag-pattern: '^(\d+\.\d+\.\d+)$'
+  version-template: '{1}'
+  versioning: semver
+  version: 9.19.1
+  cooldown: 24h
+  publisher: copier-org/copier
+  # The sources of the libgcc_s in the musllinux wheel of pydantic-core: GCC,
+  # built by musl-cross-make with the config.mak of rust-musl-cross in the
+  # ghcr.io/rust-cross/rust-musl-cross images that the wheels were built in.
+  # Change them together with TOOLCHAIN in scripts/check-libraries.py.
+  extra-artifacts:
+    gcc:
+      version: 12.4.0
+      url: https://gcc.gnu.org/pub/gcc/releases/gcc-{version}/gcc-{version}.tar.xz
+      signature: https://gcc.gnu.org/pub/gcc/releases/gcc-{version}/gcc-{version}.tar.xz.sig
+      sha256: 704f652604ccbccb14bdabf3478c9511c89788b12cb3bbffded37341916a9175
+      distros: [alpine]
+    musl-cross-make:
+      version: 227df8b99103f9c59f6570babf892978e293082f
+      url: https://github.com/richfelker/musl-cross-make/archive/{version}.tar.gz
+      sha256: bb3fc7851088e1e5e1274ee56a0ab6ae176043d160fdf0b71027934b091f208a
+      distros: [alpine]
+    rust-musl-cross:
+      version: dd6e34ffc1cb5a142e762429cc11cfb4efbdd0e6
+      url: https://github.com/rust-cross/rust-musl-cross/archive/{version}.tar.gz
+      sha256: e6ff3e13b9da8bebd5381a1e612d1f011fbd12a60d4469c65b5d7df9cddc322f
+      distros: [alpine]
+image:
+  entrypoint: [copier]
+  cmd: [--help]
+  env: {PYTHONUNBUFFERED: "1", GIT_CONFIG_SYSTEM: /usr/local/etc/gitconfig}
+test:
+  - |
+    copier --version > version.txt
+    if [ "$(cat version.txt)" != "copier $VERSION" ]; then
+      echo "expected 'copier $VERSION', got '$(cat version.txt)'" >&2
+      exit 1
+    fi
+    safe=$(git config --system --get-all safe.directory || true)
+    if [ "$safe" != "$(printf '%s\n' /work '/work/*')" ]; then
+      echo "expected safe.directory /work and /work/* in the system config, got:" >&2; printf '%s\n' "$safe" >&2; exit 1
+    fi
+  - |
+    # A template in a plain directory: answers from --data, a directory and a
+    # file that exist only for some answers, a file copied as it is, and the
+    # answers file, written with the to_nice_yaml filter.
+    mkdir -p tpl/src 'tpl/{% if with_docs %}docs{% endif %}'
+    cat > tpl/copier.yml <<'EOF'
+    project_name:
+      type: str
+    license:
+      type: str
+      choices: [MIT, Apache-2.0]
+      default: MIT
+    with_docs:
+      type: bool
+      default: false
+    EOF
+    printf '%s\n' '# {{ project_name }}' '' 'Licensed under {{ license }}.' > tpl/README.md.jinja
+    printf '%s\n' 'print("{{ project_name | upper }}")' > 'tpl/src/{{ project_name }}.py.jinja'
+    printf '%s\n' '{{ not rendered }}' > tpl/raw.txt
+    printf '%s\n' 'Docs for {{ project_name }}' > 'tpl/{% if with_docs %}docs{% endif %}/index.md.jinja'
+    printf '%s\n' 'Apache License' > "tpl/{% if license == 'Apache-2.0' %}LICENSE{% endif %}"
+    printf '%s\n' '# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY' '{{ _copier_answers | to_nice_yaml -}}' \
+      > 'tpl/{{ _copier_conf.answers_file }}.jinja'
+    check() {
+      if ! printf '%s\n' "$2" | cmp -s - "$1"; then
+        echo "expected $1 to be:" >&2; printf '%s\n' "$2" >&2; echo "got:" >&2; cat "$1" >&2; exit 1
+      fi
+    }
+    copy() {
+      log=$1; shift
+      rc=0; copier copy "$@" > "$log" 2>&1 || rc=$?
+      if [ "$rc" != 0 ]; then
+        echo "copier copy $* exited with $rc:" >&2; cat "$log" >&2; exit 1
+      fi
+    }
+    copy copy-docs.log --defaults --data project_name=demo --data with_docs=true "$PWD/tpl" docs
+    (cd docs && find . -type f | LC_ALL=C sort) > docs.files
+    check docs.files "$(printf '%s\n' ./.copier-answers.yml ./README.md ./docs/index.md ./raw.txt ./src/demo.py)"
+    check docs/README.md "$(printf '%s\n' '# demo' '' 'Licensed under MIT.')"
+    check docs/src/demo.py 'print("DEMO")'
+    check docs/raw.txt '{{ not rendered }}'
+    check docs/docs/index.md 'Docs for demo'
+    check docs/.copier-answers.yml "$(printf '%s\n' '# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY' \
+      "_src_path: $PWD/tpl" 'license: MIT' 'project_name: demo' 'with_docs: true')"
+    copy copy-plain.log --defaults --data project_name=demo --data license=Apache-2.0 "$PWD/tpl" plain
+    (cd plain && find . -type f | LC_ALL=C sort) > plain.files
+    check plain.files "$(printf '%s\n' ./.copier-answers.yml ./LICENSE ./README.md ./raw.txt ./src/demo.py)"
+    check plain/LICENSE 'Apache License'
+    check plain/README.md "$(printf '%s\n' '# demo' '' 'Licensed under Apache-2.0.')"
+    check plain/.copier-answers.yml "$(printf '%s\n' '# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY' \
+      "_src_path: $PWD/tpl" 'license: Apache-2.0' 'project_name: demo' 'with_docs: false')"
+    copy copy-pretend.log --pretend --defaults --data project_name=demo --data with_docs=true "$PWD/tpl" pretend
+    if [ -e pretend ] || ! grep -qF 'docs/index.md' copy-pretend.log; then
+      echo "expected --pretend to list docs/index.md and write nothing:" >&2; cat copy-pretend.log >&2; exit 1
+    fi
+  - |
+    # Tasks run commands, so copier refuses a template that has them unless
+    # --trust is given, the settings trust the template, or the tasks are
+    # skipped. The settings file is read and checked with pydantic.
+    mkdir -p tasks/tpl
+    cat > tasks/tpl/copier.yml <<'EOF'
+    project_name:
+      type: str
+      default: unnamed
+    _tasks:
+      - touch made-by-task
+      - [sh, -c, 'echo "$STAGE $COPIER_OPERATION {{ project_name }}" > task-env.txt']
+    EOF
+    printf '%s\n' 'hello {{ project_name }}' > tasks/tpl/hello.txt.jinja
+    rc=0; copier copy --defaults "$PWD/tasks/tpl" tasks/refused > refused.log 2>&1 || rc=$?
+    if [ "$rc" != 4 ] || [ -e tasks/refused ] || ! grep -qF 'Template uses potentially unsafe feature: tasks.' refused.log; then
+      echo "expected exit code 4 and the unsafe feature message without --trust, got $rc:" >&2; cat refused.log >&2; exit 1
+    fi
+    rc=0; copier copy --defaults --skip-tasks "$PWD/tasks/tpl" tasks/skipped > skipped.log 2>&1 || rc=$?
+    if [ "$rc" != 0 ] || [ -e tasks/skipped/made-by-task ] || ! grep -qxF 'hello unnamed' tasks/skipped/hello.txt; then
+      echo "expected --skip-tasks to render hello.txt without running the tasks, got $rc:" >&2; cat skipped.log >&2; exit 1
+    fi
+    rc=0; copier copy --defaults --trust "$PWD/tasks/tpl" tasks/trusted > trusted.log 2>&1 || rc=$?
+    if [ "$rc" != 0 ] || [ ! -f tasks/trusted/made-by-task ] || ! grep -qxF 'task copy unnamed' tasks/trusted/task-env.txt; then
+      echo "expected --trust to run both tasks, got $rc:" >&2; cat trusted.log >&2; exit 1
+    fi
+    printf '%s\n' 'defaults:' '  project_name: from-settings' 'trust:' "  - $PWD/tasks/" > settings.yml
+    rc=0; COPIER_SETTINGS_PATH="$PWD/settings.yml" copier copy --defaults "$PWD/tasks/tpl" tasks/settings > settings.log 2>&1 || rc=$?
+    if [ "$rc" != 0 ] || ! grep -qxF 'task copy from-settings' tasks/settings/task-env.txt \
+        || ! grep -qxF 'hello from-settings' tasks/settings/hello.txt; then
+      echo "expected the settings to trust the template and set the default, got $rc:" >&2; cat settings.log >&2; exit 1
+    fi
+    printf '%s\n' 'trust: 5' > bad-settings.yml
+    rc=0; COPIER_SETTINGS_PATH="$PWD/bad-settings.yml" copier copy --defaults "$PWD/tasks/tpl" tasks/bad > bad.log 2>&1 || rc=$?
+    if [ "$rc" = 0 ] || [ -e tasks/bad ] || ! grep -qF 'Input should be a valid set' bad.log; then
+      echo "expected an invalid settings file to stop copier, got $rc:" >&2; cat bad.log >&2; exit 1
+    fi
+  - |
+    # A template in a git repository: copy from its newest tag, then update
+    # the project to a newer tag, keeping a change made in the project.
+    g() { git -c user.name=test -c user.email=test@example.invalid "$@"; }
+    git init -q -b main gtpl
+    printf '%s\n' 'project_name:' '  type: str' > gtpl/copier.yml
+    printf '%s\n' '# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY' '{{ _copier_answers | to_nice_yaml -}}' \
+      > 'gtpl/{{ _copier_conf.answers_file }}.jinja'
+    printf '%s\n' '# {{ project_name }}' > gtpl/README.md.jinja
+    printf '%s\n' 'name = "{{ project_name }}"' 'version = 1' > gtpl/settings.toml.jinja
+    git -C gtpl add -A && g -C gtpl commit -q -m 'Version 1.0.0' && git -C gtpl tag v1.0.0
+    check() {
+      if ! printf '%s\n' "$2" | cmp -s - "$1"; then
+        echo "expected $1 to be:" >&2; printf '%s\n' "$2" >&2; echo "got:" >&2; cat "$1" >&2; exit 1
+      fi
+    }
+    rc=0; copier copy --defaults --data project_name=demo "$PWD/gtpl" proj > copy.log 2>&1 || rc=$?
+    if [ "$rc" != 0 ]; then echo "copier copy exited with $rc:" >&2; cat copy.log >&2; exit 1; fi
+    check proj/settings.toml "$(printf '%s\n' 'name = "demo"' 'version = 1')"
+    check proj/.copier-answers.yml "$(printf '%s\n' '# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY' \
+      '_commit: v1.0.0' "_src_path: $PWD/gtpl" 'project_name: demo')"
+    git init -q -b main proj && git -C proj add -A && g -C proj commit -q -m 'Generate the project'
+    printf '%s\n' '' 'Notes kept in the project.' >> proj/README.md
+    g -C proj commit -q -am 'Add notes'
+    printf '%s\n' 'name = "{{ project_name }}"' 'version = 2' > gtpl/settings.toml.jinja
+    printf '%s\n' 'Contributions to {{ project_name }} are welcome.' > gtpl/CONTRIBUTING.md.jinja
+    git -C gtpl add -A && g -C gtpl commit -q -m 'Version 1.1.0' && git -C gtpl tag v1.1.0
+    rc=0; copier check-update --output-format json proj > check-before.json 2> check-before.log || rc=$?
+    if [ "$rc" != 0 ]; then echo "copier check-update exited with $rc:" >&2; cat check-before.log >&2; exit 1; fi
+    check check-before.json '{"update_available": true, "current_version": "1.0.0", "latest_version": "1.1.0"}'
+    rc=0; copier check-update --quiet proj > /dev/null 2>&1 || rc=$?
+    if [ "$rc" != 2 ]; then echo "expected copier check-update --quiet to exit with 2, got $rc" >&2; exit 1; fi
+    rc=0; copier update --defaults proj > update.log 2>&1 || rc=$?
+    if [ "$rc" != 0 ]; then echo "copier update exited with $rc:" >&2; cat update.log >&2; exit 1; fi
+    check proj/settings.toml "$(printf '%s\n' 'name = "demo"' 'version = 2')"
+    check proj/CONTRIBUTING.md 'Contributions to demo are welcome.'
+    check proj/README.md "$(printf '%s\n' '# demo' '' 'Notes kept in the project.')"
+    check proj/.copier-answers.yml "$(printf '%s\n' '# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY' \
+      '_commit: v1.1.0' "_src_path: $PWD/gtpl" 'project_name: demo')"
+    copier check-update --output-format json proj > check-after.json 2> check-after.log \
+      || { cat check-after.log >&2; exit 1; }
+    check check-after.json '{"update_available": false, "current_version": "1.1.0", "latest_version": "1.1.0"}'
+  - |
+    # A template given as a git URL is cloned once into a mirror under
+    # $XDG_CACHE_HOME/copier/git, named after the SHA-256 of the URL.
+    # Uses the gtpl repository of the previous test.
+    url="file://$PWD/gtpl"
+    rc=0; copier copy --defaults --vcs-ref v1.0.0 --data project_name=cached "git+$url" cached > cached.log 2>&1 || rc=$?
+    if [ "$rc" != 0 ]; then echo "copier copy from $url exited with $rc:" >&2; cat cached.log >&2; exit 1; fi
+    printf '%s\n' 'name = "cached"' 'version = 1' > cached.want
+    printf '%s\n' '# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY' \
+      '_commit: v1.0.0' "_src_path: git+$url" 'project_name: cached' > answers.want
+    if ! cmp -s cached.want cached/settings.toml || ! cmp -s answers.want cached/.copier-answers.yml \
+        || [ -e cached/CONTRIBUTING.md ]; then
+      echo "expected version 1.0.0 of the template in cached/:" >&2; cat cached/settings.toml cached/.copier-answers.yml >&2; exit 1
+    fi
+    sum=$(printf '%s' "$url" | sha256sum | cut -d ' ' -f 1)
+    mirror="$XDG_CACHE_HOME/copier/git/$sum.git"
+    bare=$(git --git-dir="$mirror" rev-parse --is-bare-repository 2>&1 || true)
+    tags=$(git --git-dir="$mirror" tag 2>&1 || true)
+    if [ "$bare" != true ] || [ "$tags" != "$(printf '%s\n' v1.0.0 v1.1.0)" ]; then
+      echo "expected a bare mirror with tags v1.0.0 and v1.1.0 at $mirror, got '$bare' and:" >&2
+      printf '%s\n' "$tags" >&2; ls -la "$XDG_CACHE_HOME/copier/git" >&2 || true; exit 1
+    fi
+examples:
+  - title: Generate a project from a template on GitHub, answering its questions in the terminal
+    command: docker run --rm -it --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/randomcontainers/copier copy gh:<owner>/<template> my-project
+  - title: Generate a project without questions, with the answers from a file and the defaults for the rest
+    command: docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/randomcontainers/copier copy --defaults --data-file answers.yml gh:<owner>/<template> my-project
+  - title: Update the project in the current directory to the newest version of its template
+    command: docker run --rm -it --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/randomcontainers/copier update
+  - title: Check whether the project in the current directory is behind its template
+    command: docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/randomcontainers/copier check-update
+combos:
+  - with: [openssh-client]
+    default: true
+    base: copier
+    summary: Copier with the OpenSSH client, for templates in Git repositories reached over SSH.
+    test:
+      - |
+        # git runs ssh from PATH, the OpenSSH client's wrapper, which works for
+        # a UID without a passwd entry. ssh -v prints its version before it
+        # finds that nothing listens on port 9.
+        command -v ssh > ssh-path.txt
+        printf '%s\n' /usr/local/bin/ssh > ssh-path.want
+        cmp -s ssh-path.want ssh-path.txt || { echo "ssh is $(cat ssh-path.txt), expected /usr/local/bin/ssh" >&2; exit 1; }
+        ssh_version=$(cat /usr/local/share/randomcontainers/openssh-client/version)
+        rc=0; GIT_SSH_COMMAND='ssh -v' copier copy --defaults git+ssh://git@127.0.0.1:9/template.git over-ssh \
+          > over-ssh.log 2>&1 || rc=$?
+        if [ "$rc" = 0 ] || [ -e over-ssh ] || ! grep -qF "OpenSSH_$ssh_version, OpenSSL " over-ssh.log \
+            || ! grep -qF 'ssh: connect to host 127.0.0.1 port 9: Connection refused' over-ssh.log; then
+          echo "expected copier to fail after OpenSSH_$ssh_version found nothing on port 9, got $rc:" >&2
+          cat over-ssh.log >&2; exit 1
+        fi
