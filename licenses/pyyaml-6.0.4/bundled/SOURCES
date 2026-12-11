@@ -1,0 +1,14 @@
+PyYAML 6.0.4 links a static build of libyaml into its extension module
+yaml._yaml. Its Linux wheels are built by PyYAML's CI workflow, which checks
+out https://github.com/yaml/libyaml at the tag 0.2.6 and configures it with
+--enable-shared=no (packaging/build/libyaml.sh in the PyYAML source
+release). The archive below is libyaml's release of that tag. libyaml is
+licensed under the MIT license; its license file is in the libyaml
+directory.
+
+PyYAML 6.0.4
+  https://files.pythonhosted.org/packages/76/b8/c0b780928e2fb1c87e9e375818c6f121da2398b071012d1747be300b83f4/pyyaml-6.0.4.tar.gz
+  sha256:e24bf71af8a432d7808fabff134d38dfe16d3cbb41f2873bb4b1e42422de0a1a
+libyaml 0.2.6
+  https://github.com/yaml/libyaml/releases/download/0.2.6/yaml-0.2.6.tar.gz
+  sha256:43b393a117bd4fe39812fddc94e3d654359a3ae05653dcf0110a1122d1747e61

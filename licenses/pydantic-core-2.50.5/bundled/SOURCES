@@ -1,0 +1,295 @@
+pydantic-core 2.50.5 is a Rust extension module built with PyO3. Its Linux
+wheels link a static build of the Rust crates below but include only
+pydantic-core's own license. The crates are the dependencies of the
+extension crate pydantic-core in the Cargo.lock of the source release that
+are linked on Linux; build dependencies and procedural macros run only while
+building and are left out. Each directory holds the license files from the
+crate's archive on crates.io, and the license after each crate is the one it
+declares.
+
+The extension module also links the Rust standard library. Its .comment
+section reads "rustc version 1.100.0 (0ef1bc386 2026-11-09)". The Rust entry
+below is the rust-src archive of that release, with the SHA-256 from its
+.sha256 file, and the rust-std-1.100.0 directory holds the license files of
+rust-lang/rust and every license file in the archive's library tree.
+pydantic-core's release build strips the module's symbol table, so the
+crates it has code from cannot be told apart: under the Rust entry are all
+of the standard library's own crates that std links on Linux, following the
+library's Cargo.lock, with the licenses they declare. The crates after it
+are the standard library's dependencies from crates.io that std links on
+Linux, checked against the checksums in that Cargo.lock; their license files
+are in rust-std-1.100.0 as well.
+
+The musllinux wheels, which the Alpine image installs, also include
+libgcc_s, which the Rust code needs for unwinding:
+pydantic_core.libs/libgcc_s-0bf60adc.so.1 (aarch64-musl) and
+pydantic_core.libs/libgcc_s-f685abf1.so.1 (x86_64-musl). It is licensed
+under GPL-3.0-or-later with the GCC Runtime Library Exception 3.1, and both
+texts are in the libgcc directory, taken from GCC's repository at release
+12.4.0. Its .comment section reads "GCC: (GNU) 12.4.0". maturin copied it
+from the ghcr.io/rust-cross/rust-musl-cross image that built the wheel, and
+the hex digits in its name are the start of the original's SHA-256: the
+libgcc_s.so.1 of the images that rust-musl-cross built from the commit
+below. Those images build GCC with musl-cross-make, which applies its own
+patches to GCC, and with the config.mak of rust-musl-cross. The last three
+entries below are the corresponding source of the library: the GCC release,
+and the two repositories at the commits used. They are attached to the
+GitHub release of each version of the image, which the last line of the
+image's source file links to.
+
+pydantic-core 2.50.5
+  https://files.pythonhosted.org/packages/fb/63/0ceb815a7762576027ce388544c573d440574f95afb1302a2496b96db548/pydantic_core-2.50.5.tar.gz
+  sha256:1e740886083ff95530d694e6a3f09ed914bcf92a496d16acd307c6c3484fc36d
+ahash 0.8.12 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/ahash/ahash-0.8.12.crate
+  sha256:5a15f179cd60c4584b8a8c596927aadc462e27f2ca70c04e0071964a73ba7a75
+aho-corasick 1.1.3 (Unlicense OR MIT)
+  https://static.crates.io/crates/aho-corasick/aho-corasick-1.1.3.crate
+  sha256:8e60d3430d3a69478ad0993f19238d2df97c507009a52b3c10addcd7f6bcb916
+arrayvec 0.7.8 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/arrayvec/arrayvec-0.7.8.crate
+  sha256:d3fb67a6e08acf24fdeccbac2cb6ac4305825bd1f117462e0e6f2f193345ad56
+base64 0.23.1 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/base64/base64-0.23.1.crate
+  sha256:ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5
+bitvec 1.0.1 (MIT)
+  https://static.crates.io/crates/bitvec/bitvec-1.0.1.crate
+  sha256:1bc2832c24239b0141d5674bb9174f9d68a8b5b3f2753311927c172ca46f7e9c
+cfg-if 1.0.0 (MIT/Apache-2.0)
+  https://static.crates.io/crates/cfg-if/cfg-if-1.0.0.crate
+  sha256:baf1de4339761588bc0619e3cbc0120ee582ebb74b53b4efbf79117bd2da40fd
+equivalent 1.0.3 (Apache-2.0 OR MIT)
+  https://static.crates.io/crates/equivalent/equivalent-1.0.3.crate
+  sha256:00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826
+foldhash 0.2.0 (Zlib)
+  https://static.crates.io/crates/foldhash/foldhash-0.2.0.crate
+  sha256:77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb
+form_urlencoded 1.2.2 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/form_urlencoded/form_urlencoded-1.2.2.crate
+  sha256:cb4cb245038516f5f85277875cdaa4f7d2c9a0fa0468de06ed190163b1581fcf
+funty 2.0.0 (MIT)
+  https://static.crates.io/crates/funty/funty-2.0.0.crate
+  sha256:e6d5a32815ae3f33302d95fdcb2ce17862f8c65363dcfd29360480ba1001fc9c
+getrandom 0.3.3 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/getrandom/getrandom-0.3.3.crate
+  sha256:26145e563e54f2cadc477553f1ec5ee650b00862f0a58bcd12cbdc5f0ea2d2f4
+hashbrown 0.17.1 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/hashbrown/hashbrown-0.17.1.crate
+  sha256:ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a
+hex 0.4.3 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/hex/hex-0.4.3.crate
+  sha256:7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70
+icu_collections 1.5.0 (Unicode-3.0)
+  https://static.crates.io/crates/icu_collections/icu_collections-1.5.0.crate
+  sha256:db2fa452206ebee18c4b5c2274dbf1de17008e874b4dc4f0aea9d01ca79e4526
+icu_locid 1.5.0 (Unicode-3.0)
+  https://static.crates.io/crates/icu_locid/icu_locid-1.5.0.crate
+  sha256:13acbb8371917fc971be86fc8057c41a64b521c184808a698c02acc242dbf637
+icu_locid_transform 1.5.0 (Unicode-3.0)
+  https://static.crates.io/crates/icu_locid_transform/icu_locid_transform-1.5.0.crate
+  sha256:01d11ac35de8e40fdeda00d9e1e9d92525f3f9d887cdd7aa81d727596788b54e
+icu_locid_transform_data 1.5.0 (Unicode-3.0)
+  https://static.crates.io/crates/icu_locid_transform_data/icu_locid_transform_data-1.5.0.crate
+  sha256:fdc8ff3388f852bede6b579ad4e978ab004f139284d7b28715f773507b946f6e
+icu_normalizer 1.5.0 (Unicode-3.0)
+  https://static.crates.io/crates/icu_normalizer/icu_normalizer-1.5.0.crate
+  sha256:19ce3e0da2ec68599d193c93d088142efd7f9c5d6fc9b803774855747dc6a84f
+icu_normalizer_data 1.5.0 (Unicode-3.0)
+  https://static.crates.io/crates/icu_normalizer_data/icu_normalizer_data-1.5.0.crate
+  sha256:f8cafbf7aa791e9b22bec55a167906f9e1215fd475cd22adfcf660e03e989516
+icu_properties 1.5.1 (Unicode-3.0)
+  https://static.crates.io/crates/icu_properties/icu_properties-1.5.1.crate
+  sha256:93d6020766cfc6302c15dbbc9c8778c37e62c14427cb7f6e601d849e092aeef5
+icu_properties_data 1.5.0 (Unicode-3.0)
+  https://static.crates.io/crates/icu_properties_data/icu_properties_data-1.5.0.crate
+  sha256:67a8effbc3dd3e4ba1afa8ad918d5684b8868b3b26500753effea8d2eed19569
+icu_provider 1.5.0 (Unicode-3.0)
+  https://static.crates.io/crates/icu_provider/icu_provider-1.5.0.crate
+  sha256:6ed421c8a8ef78d3e2dbc98a973be2f3770cb42b606e3ab18d6237c4dfde68d9
+idna 1.1.0 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/idna/idna-1.1.0.crate
+  sha256:3b0875f23caa03898994f6ddc501886a45c7d3d62d04d2d90788d47be1b1e4de
+idna_adapter 1.2.0 (Apache-2.0 OR MIT)
+  https://static.crates.io/crates/idna_adapter/idna_adapter-1.2.0.crate
+  sha256:daca1df1c957320b2cf139ac61e7bd64fed304c5040df000a745aa1de3b4ef71
+indexmap 2.14.0 (Apache-2.0 OR MIT)
+  https://static.crates.io/crates/indexmap/indexmap-2.14.0.crate
+  sha256:d466e9454f08e4a911e14806c24e16fba1b4c121d1ea474396f396069cf949d9
+itoa 1.0.11 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/itoa/itoa-1.0.11.crate
+  sha256:49f1f14873335454500d59611f1cf4a4b0f786f9ac11f4312a78e4cf2566695b
+jiter 0.19.0 (MIT)
+  https://static.crates.io/crates/jiter/jiter-0.19.0.crate
+  sha256:4027f86130c7a1997f880ed407580e58514b867af49e7ce44370f80fa6ff999f
+lexical-parse-float 1.0.6 (MIT/Apache-2.0)
+  https://static.crates.io/crates/lexical-parse-float/lexical-parse-float-1.0.6.crate
+  sha256:52a9f232fbd6f550bc0137dcb5f99ab674071ac2d690ac69704593cb4abbea56
+lexical-parse-integer 1.0.6 (MIT/Apache-2.0)
+  https://static.crates.io/crates/lexical-parse-integer/lexical-parse-integer-1.0.6.crate
+  sha256:9a7a039f8fb9c19c996cd7b2fcce303c1b2874fe1aca544edc85c4a5f8489b34
+lexical-util 1.0.7 (MIT/Apache-2.0)
+  https://static.crates.io/crates/lexical-util/lexical-util-1.0.7.crate
+  sha256:2604dd126bb14f13fb5d1bd6a66155079cb9fa655b37f875b3a742c705dbed17
+libc 0.2.185 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/libc/libc-0.2.185.crate
+  sha256:52ff2c0fe9bc6cb6b14a0592c2ff4fa9ceb83eea9db979b0487cd054946a2b8f
+litemap 0.7.3 (Unicode-3.0)
+  https://static.crates.io/crates/litemap/litemap-0.7.3.crate
+  sha256:643cb0b8d4fcc284004d5fd0d67ccf61dfffadb7f75e1e71bc420f4688a3a704
+lru 0.18.5 (MIT)
+  https://static.crates.io/crates/lru/lru-0.18.5.crate
+  sha256:ef9ac18847474e638e3702b76c65d4eb93428471a74778ef0f1be711717f89b5
+memchr 2.7.4 (Unlicense OR MIT)
+  https://static.crates.io/crates/memchr/memchr-2.7.4.crate
+  sha256:78ca9ab1a0babb1e7d5695e3530886289c18cf2f87ec19a575a0abdce112e3a3
+num-bigint 0.4.6 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/num-bigint/num-bigint-0.4.6.crate
+  sha256:a5e44f723f1133c9deac646763579fdb3ac745e418f2a7af9cd0c431da1f20b9
+num-integer 0.1.46 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/num-integer/num-integer-0.1.46.crate
+  sha256:7969661fd2958a5cb096e56c8e1ad0444ac2bbcd0061bd28660485a44879858f
+num-traits 0.2.19 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/num-traits/num-traits-0.2.19.crate
+  sha256:071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841
+once_cell 1.21.3 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/once_cell/once_cell-1.21.3.crate
+  sha256:42f5e15c9953c5e4ccceeb2e7382a716482c34515315f7b03532b8b4e8393d2d
+percent-encoding 2.3.2 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/percent-encoding/percent-encoding-2.3.2.crate
+  sha256:9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220
+pyo3 0.30.1 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/pyo3/pyo3-0.30.1.crate
+  sha256:229ca13b8a15bb0d1487b81ab975bfcd97513416499a8312011b6036e42e0de4
+pyo3-ffi 0.30.1 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/pyo3-ffi/pyo3-ffi-0.30.1.crate
+  sha256:5e7ff73c555c286d212d4ce7e5fbda845a973c4f61bd5f160f5f2c3c2a04d1c4
+radium 0.7.0 (MIT)
+  https://static.crates.io/crates/radium/radium-0.7.0.crate
+  sha256:dc33ff2d4973d518d823d61aa239014831e521c75da58e3df4840d3f47749d09
+regex 1.13.1 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/regex/regex-1.13.1.crate
+  sha256:f020237b6c8eed93db2e2cb53c00c60a8e1bc73da7d073199a1180401450218d
+regex-automata 0.4.18 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/regex-automata/regex-automata-0.4.18.crate
+  sha256:ad8553b9b26413251cbf30e620595c7a41b3887f03da04579c0e6b0d6a06b4b2
+regex-syntax 0.8.11 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/regex-syntax/regex-syntax-0.8.11.crate
+  sha256:d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4
+serde 1.0.229 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/serde/serde-1.0.229.crate
+  sha256:4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba
+serde_core 1.0.229 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/serde_core/serde_core-1.0.229.crate
+  sha256:67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48
+serde_json 1.0.151 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/serde_json/serde_json-1.0.151.crate
+  sha256:c841b55ecdae098c80dcae9cf767f6f8a0c2cdb3416bbef72181df4d0fe73f14
+smallvec 1.16.2 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/smallvec/smallvec-1.16.2.crate
+  sha256:f9395f0f0eee849a9b707b2f06bb92a6a422090e2123bb2ef8e87a0e61892a8e
+speedate 0.18.0 (MIT)
+  https://static.crates.io/crates/speedate/speedate-0.18.0.crate
+  sha256:da8f8c5f7f7ea2811a17f99bca4fec7f9ef0b0734713a5cbfc9baee203eba8eb
+stable_deref_trait 1.2.0 (MIT/Apache-2.0)
+  https://static.crates.io/crates/stable_deref_trait/stable_deref_trait-1.2.0.crate
+  sha256:a8f112729512f8e442d81f95a8a7ddf2b7c6b8a1a6f509a95864142b30cab2d3
+strum 0.28.0 (MIT)
+  https://static.crates.io/crates/strum/strum-0.28.0.crate
+  sha256:9628de9b8791db39ceda2b119bbe13134770b56c138ec1d3af810d045c04f9bd
+tap 1.0.1 (MIT)
+  https://static.crates.io/crates/tap/tap-1.0.1.crate
+  sha256:55937e1799185b12863d447f42597ed69d9928686b8d88a1df17376a097d8369
+tinystr 0.7.6 (Unicode-3.0)
+  https://static.crates.io/crates/tinystr/tinystr-0.7.6.crate
+  sha256:9117f5d4db391c1cf6927e7bea3db74b9a1c1add8f7eda9ffd5364f40f57b82f
+url 2.5.8 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/url/url-2.5.8.crate
+  sha256:ff67a8a4397373c3ef660812acab3268222035010ab8680ec4215f38ba3d0eed
+utf16_iter 1.0.5 (Apache-2.0 OR MIT)
+  https://static.crates.io/crates/utf16_iter/utf16_iter-1.0.5.crate
+  sha256:c8232dd3cdaed5356e0f716d285e4b40b932ac434100fe9b7e0e8e935b9e6246
+utf8_iter 1.0.4 (Apache-2.0 OR MIT)
+  https://static.crates.io/crates/utf8_iter/utf8_iter-1.0.4.crate
+  sha256:b6c140620e7ffbb22c2dee59cafe6084a59b5ffc27a8859a5f0d494b5d52b6be
+uuid 1.23.4 (Apache-2.0 OR MIT)
+  https://static.crates.io/crates/uuid/uuid-1.23.4.crate
+  sha256:bf80a72845275afea99e7f2b434723d3bc7e38470fcd1c7ed39a599c73319a53
+write16 1.0.0 (Apache-2.0 OR MIT)
+  https://static.crates.io/crates/write16/write16-1.0.0.crate
+  sha256:d1890f4022759daae28ed4fe62859b1236caebfc61ede2f63ed4e695f3f6d936
+writeable 0.5.5 (Unicode-3.0)
+  https://static.crates.io/crates/writeable/writeable-0.5.5.crate
+  sha256:1e9df38ee2d2c3c5948ea468a8406ff0db0b29ae1ffde1bcf20ef305bcc95c51
+wyz 0.5.1 (MIT)
+  https://static.crates.io/crates/wyz/wyz-0.5.1.crate
+  sha256:05f360fc0b24296329c78fda852a1e9ae82de9cf7b27dae4b7f62f118f77b9ed
+yoke 0.7.4 (Unicode-3.0)
+  https://static.crates.io/crates/yoke/yoke-0.7.4.crate
+  sha256:6c5b1314b079b0930c31e3af543d8ee1757b1951ae1e1565ec704403a7240ca5
+zerocopy 0.8.25 (BSD-2-Clause OR Apache-2.0 OR MIT)
+  https://static.crates.io/crates/zerocopy/zerocopy-0.8.25.crate
+  sha256:a1702d9583232ddb9174e01bb7c15a2ab8fb1bc6f227aa1233858c351a3ba0cb
+zerofrom 0.1.4 (Unicode-3.0)
+  https://static.crates.io/crates/zerofrom/zerofrom-0.1.4.crate
+  sha256:91ec111ce797d0e0784a1116d0ddcdbea84322cd79e5d5ad173daeba4f93ab55
+zerovec 0.10.4 (Unicode-3.0)
+  https://static.crates.io/crates/zerovec/zerovec-0.10.4.crate
+  sha256:aa2b893d79df23bfb12d5461018d408ea19dfafe76c2c7ef6d4eba614f8ff079
+zmij 1.0.6 (MIT)
+  https://static.crates.io/crates/zmij/zmij-1.0.6.crate
+  sha256:aac060176f7020d62c3bcc1cdbcec619d54f48b07ad1963a3f80ce7a0c17755f
+Rust 1.100.0 standard library
+  https://static.rust-lang.org/dist/rust-src-1.100.0.tar.xz
+  sha256:107afa7819b500c573b21a160b08f1a20bc2dfd99550717e1ffbbdb09da7ec6e
+  alloc (MIT OR Apache-2.0)
+  compiler_builtins (MIT AND Apache-2.0 WITH LLVM-exception AND (MIT OR Apache-2.0))
+  core (MIT OR Apache-2.0)
+  panic_abort (MIT OR Apache-2.0)
+  panic_unwind (MIT OR Apache-2.0)
+  rustc-std-workspace-alloc (MIT OR Apache-2.0)
+  rustc-std-workspace-core (MIT OR Apache-2.0)
+  std (MIT OR Apache-2.0)
+  std_detect (MIT OR Apache-2.0)
+  unwind (MIT OR Apache-2.0)
+addr2line 0.27.1 (Apache-2.0 OR MIT)
+  https://static.crates.io/crates/addr2line/addr2line-0.27.1.crate
+  sha256:e567177890eb1617b1f774005b66b26b2377afd138a2ca37aae7d8f0c81429d4
+adler2 2.0.1 (0BSD OR MIT OR Apache-2.0)
+  https://static.crates.io/crates/adler2/adler2-2.0.1.crate
+  sha256:320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa
+cfg-if 1.0.4 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/cfg-if/cfg-if-1.0.4.crate
+  sha256:9330f8b2ff13f34540b44e946ef35111825727b38d33286ef986142615121801
+foldhash 0.2.0 (Zlib)
+  https://static.crates.io/crates/foldhash/foldhash-0.2.0.crate
+  sha256:77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb
+gimli 0.34.0 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/gimli/gimli-0.34.0.crate
+  sha256:1033caf0b349c518623b5396bfb2cf0bddf44f0306d543a250e5743297aafd10
+hashbrown 0.17.1 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/hashbrown/hashbrown-0.17.1.crate
+  sha256:ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a
+libc 0.2.189 (MIT OR Apache-2.0)
+  https://static.crates.io/crates/libc/libc-0.2.189.crate
+  sha256:3eaf3ede3fee6db1a4c2ee091bf8a8b4dccdc6d17f656fb07896ee72867612f2
+memchr 2.8.3 (Unlicense OR MIT)
+  https://static.crates.io/crates/memchr/memchr-2.8.3.crate
+  sha256:cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98
+miniz_oxide 0.9.1 (MIT OR Zlib OR Apache-2.0)
+  https://static.crates.io/crates/miniz_oxide/miniz_oxide-0.9.1.crate
+  sha256:b63fbc4a50860e98e7b2aa7804ded1db5cbc3aff9193adaff57a6931bf7c4b4c
+object 0.39.1 (Apache-2.0 OR MIT)
+  https://static.crates.io/crates/object/object-0.39.1.crate
+  sha256:2e5a6c098c7a3b6547378093f5cc30bc54fd361ce711e05293a5cc589562739b
+rustc-demangle 0.1.28 (MIT/Apache-2.0)
+  https://static.crates.io/crates/rustc-demangle/rustc-demangle-0.1.28.crate
+  sha256:b74b56ffa8bb2830709a538c2cbcae9aa062db0d2a42563bfb09bdaae44020eb
+GCC 12.4.0 (GPL-3.0-or-later WITH GCC-exception-3.1)
+  https://gcc.gnu.org/pub/gcc/releases/gcc-12.4.0/gcc-12.4.0.tar.xz
+  sha256:704f652604ccbccb14bdabf3478c9511c89788b12cb3bbffded37341916a9175
+musl-cross-make 227df8b99103f9c59f6570babf892978e293082f
+  https://github.com/richfelker/musl-cross-make/archive/227df8b99103f9c59f6570babf892978e293082f.tar.gz
+  sha256:bb3fc7851088e1e5e1274ee56a0ab6ae176043d160fdf0b71027934b091f208a
+rust-musl-cross dd6e34ffc1cb5a142e762429cc11cfb4efbdd0e6
+  https://github.com/rust-cross/rust-musl-cross/archive/dd6e34ffc1cb5a142e762429cc11cfb4efbdd0e6.tar.gz
+  sha256:e6ff3e13b9da8bebd5381a1e612d1f011fbd12a60d4469c65b5d7df9cddc322f
