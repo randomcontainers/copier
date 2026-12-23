@@ -20,7 +20,7 @@ upstream:
   tag-pattern: '^(\d+\.\d+\.\d+)$'
   version-template: '{1}'
   versioning: semver
-  version: 9.19.1
+  version: 9.19.2
   cooldown: 24h
   publisher: copier-org/copier
   # The sources of the libgcc_s in the musllinux wheel of pydantic-core: GCC,
